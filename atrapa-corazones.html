@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Atrapa Corazones ♥</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0610;
+    --rose: #d4607a;
+    --rose-light: #f0a0b5;
+    --cream: #fdf0f5;
+    --gold: #c9a96e;
+    --gold-light: #e8d5a3;
+    --deep: #1a0a10;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--cream);
+    touch-action: none;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(212,96,122,0.13) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 70% at 80% 90%, rgba(139,45,66,0.15) 0%, transparent 60%),
+      #0e0610;
+    pointer-events: none;
+  }
+
+  /* ===== WELCOME ===== */
+  #welcome {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 2rem;
+    background: radial-gradient(ellipse 130% 130% at 50% 50%, #2a0e1a 0%, #0a0310 100%);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+  #welcome.hide { opacity: 0; pointer-events: none; transform: scale(1.04); }
+
+  .w-icon { font-size: 4rem; margin-bottom: 1rem; animation: floatIcon 3s ease infinite; }
+  @keyframes floatIcon { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+
+  .w-eyebrow { font-size: 0.7rem; letter-spacing: 0.55em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.8rem; animation: fadeUp 1s 0.3s both; opacity: 0; }
+  .w-title { font-family: 'Playfair Display', serif; font-size: clamp(2.8rem, 10vw, 5rem); font-style: italic; color: var(--cream); line-height: 1.05; text-shadow: 0 0 80px rgba(212,96,122,0.5); animation: fadeUp 1s 0.5s both; opacity: 0; }
+  .w-title span { color: var(--rose-light); }
+  .w-desc { font-size: clamp(0.95rem, 3vw, 1.2rem); font-style: italic; color: var(--gold-light); margin: 1.2rem 0 0.5rem; line-height: 1.7; animation: fadeUp 1s 0.7s both; opacity: 0; }
+  .w-rules { font-size: 0.85rem; color: rgba(253,240,245,0.4); line-height: 1.9; margin-bottom: 2rem; animation: fadeUp 1s 0.9s both; opacity: 0; }
+  .w-rules span { color: var(--rose-light); }
+
+  .btn-start {
+    font-family: 'Cormorant Garamond', serif; font-size: 1rem;
+    letter-spacing: 0.35em; text-transform: uppercase; color: #1a0a10;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    border: none; padding: 1rem 3rem; border-radius: 50px; cursor: pointer;
+    transition: all 0.3s; box-shadow: 0 8px 30px rgba(201,169,110,0.3);
+    animation: fadeUp 1s 1.1s both; opacity: 0;
+  }
+  .btn-start:hover { transform: scale(1.06); }
+
+  /* ===== GAME CANVAS ===== */
+  #game-canvas {
+    position: fixed; inset: 0; z-index: 2;
+    width: 100%; height: 100%;
+    display: none;
+  }
+
+  /* ===== HUD ===== */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: none;
+    padding: 0.8rem 1.2rem;
+    background: linear-gradient(to bottom, rgba(14,6,16,0.9) 0%, transparent 100%);
+    align-items: center; justify-content: space-between;
+  }
+
+  .hud-score {
+    font-family: 'Playfair Display', serif; font-style: italic;
+    font-size: 1.4rem; color: var(--rose-light);
+    text-shadow: 0 0 20px rgba(212,96,122,0.5);
+  }
+  .hud-label { font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); display: block; line-height: 1; }
+
+  .hud-lives { display: flex; gap: 4px; font-size: 1.1rem; }
+
+  .hud-goal { text-align: right; }
+  .hud-goal-val { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--gold-light); }
+
+  /* Progress bar */
+  #progress-bar-wrap {
+    position: fixed; top: 68px; left: 1.2rem; right: 1.2rem; z-index: 10;
+    display: none; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px;
+  }
+  #progress-bar {
+    height: 100%; border-radius: 2px; width: 0%;
+    background: linear-gradient(90deg, var(--rose), var(--rose-light));
+    transition: width 0.3s ease;
+    box-shadow: 0 0 8px rgba(212,96,122,0.6);
+  }
+
+  /* ===== WIN SCREEN ===== */
+  #win-screen {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(10,3,16,0.97);
+    flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 2rem;
+  }
+  #win-screen.show { display: flex; animation: winFade 0.8s ease both; }
+  @keyframes winFade { from{opacity:0} to{opacity:1} }
+
+  .win-glow { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(212,96,122,0.2) 0%, transparent 70%); animation: gP 3s ease infinite; }
+  @keyframes gP { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+  .win-inner { position: relative; z-index: 2; max-width: 500px; }
+  .win-emoji { font-size: 3.5rem; margin-bottom: 1rem; animation: wB 0.8s 0.3s both; opacity: 0; }
+  @keyframes wB { from{opacity:0;transform:scale(0.2) rotate(-20deg)} to{opacity:1;transform:scale(1) rotate(0)} }
+  .win-eyebrow { font-size: 0.7rem; letter-spacing: 0.5em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.8rem; animation: fadeUp 0.8s 0.6s both; opacity: 0; }
+  .win-title { font-family: 'Playfair Display', serif; font-style: italic; font-size: clamp(2.5rem, 9vw, 4.5rem); color: var(--cream); line-height: 1.1; text-shadow: 0 0 60px rgba(212,96,122,0.5); margin-bottom: 1.5rem; animation: fadeUp 0.8s 0.8s both; opacity: 0; }
+  .win-title span { color: var(--rose-light); }
+  .win-divider { width: 100px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 0 auto 1.5rem; animation: fadeUp 0.8s 1s both; opacity: 0; }
+  .win-score { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--gold-light); margin-bottom: 0.5rem; animation: fadeUp 0.8s 1.1s both; opacity: 0; }
+  .win-message { font-size: clamp(1rem, 3vw, 1.3rem); font-style: italic; color: var(--rose-light); line-height: 1.8; margin-bottom: 2rem; animation: fadeUp 0.8s 1.3s both; opacity: 0; }
+  .btn-replay { font-family: 'Cormorant Garamond', serif; font-size: 0.9rem; letter-spacing: 0.3em; text-transform: uppercase; color: #1a0a10; background: linear-gradient(135deg, var(--gold-light), var(--gold)); border: none; padding: 0.9rem 2.5rem; border-radius: 50px; cursor: pointer; transition: all 0.3s; animation: fadeUp 0.8s 1.5s both; opacity: 0; }
+  .btn-replay:hover { transform: scale(1.05); }
+
+  #fireworks-canvas { position: fixed; inset: 0; z-index: 101; pointer-events: none; }
+
+  /* Combo popup */
+  .combo-pop {
+    position: fixed; z-index: 20; pointer-events: none;
+    font-family: 'Playfair Display', serif; font-style: italic;
+    font-size: 1.4rem; color: var(--gold-light);
+    text-shadow: 0 0 20px rgba(201,169,110,0.8);
+    animation: comboPop 1s ease forwards;
+  }
+  @keyframes comboPop { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-60px) scale(1.3)} }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ===== BACK TO MENU BUTTON ===== */
+  #btn-menu {
+    position: fixed; bottom: 1.2rem; left: 1.2rem; z-index: 300;
+    font-family: 'Cormorant Garamond', serif; font-size: 0.75rem;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    color: rgba(253,246,240,0.6);
+    background: rgba(11,6,16,0.75);
+    border: 1px solid rgba(201,169,110,0.25);
+    padding: 0.55rem 1.1rem; border-radius: 50px; cursor: pointer;
+    transition: all 0.3s; backdrop-filter: blur(10px);
+    text-decoration: none; display: flex; align-items: center; gap: 0.4rem;
+  }
+  #btn-menu:hover {
+    color: var(--gold-light);
+    border-color: rgba(201,169,110,0.55);
+    background: rgba(200,83,106,0.18);
+    transform: translateX(-3px);
+  }
+  #btn-menu .arr { font-size: 1rem; transition: transform 0.3s; display: inline-block; }
+  #btn-menu:hover .arr { transform: translateX(-3px); }
+
+</style>
+</head>
+<body>
+<!-- BACK TO MENU -->
+<a id="btn-menu" href="index.html">
+  <span class="arr">&#8249;</span>
+  <span>Menú</span>
+</a>
+
+
+<canvas id="fireworks-canvas"></canvas>
+
+<!-- WELCOME -->
+<div id="welcome">
+  <div class="w-icon">💝</div>
+  <p class="w-eyebrow">Un juego de amor</p>
+  <h1 class="w-title">Atrapa<br><span>Corazones</span></h1>
+  <p class="w-desc">Mueve la canasta y atrapa<br>todo el amor que cae del cielo ♥</p>
+  <p class="w-rules">
+    Arrastra con el dedo para moverte<br>
+    <span>💕 Corazones</span> dan puntos<br>
+    <span>📸 Fotos</span> dan puntos extra<br>
+    <span>💔 No dejes caer</span> demasiados<br>
+    ¡Llega a <span>50 puntos</span> para la sorpresa!
+  </p>
+  <button class="btn-start" onclick="startGame()">¡Jugar! ♥</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div>
+    <span class="hud-label">Puntos</span>
+    <div class="hud-score" id="score-display">0</div>
+  </div>
+  <div class="hud-lives" id="lives-display"></div>
+  <div class="hud-goal">
+    <span class="hud-label">Meta</span>
+    <div class="hud-goal-val">50 ♥</div>
+  </div>
+</div>
+<div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+
+<!-- GAME CANVAS -->
+<canvas id="game-canvas"></canvas>
+
+<!-- WIN -->
+<div id="win-screen">
+  <div class="win-glow"></div>
+  <div class="win-inner">
+    <div class="win-emoji">💖</div>
+    <p class="win-eyebrow">¡Lo lograste, mi amor!</p>
+    <h2 class="win-title">Eres mi<br><span>conejita.</span></h2>
+    <div class="win-divider"></div>
+    <p class="win-score" id="win-score-text"></p>
+    <!-- ✏️ CAMBIA ESTE MENSAJE: -->
+    <p class="win-message">
+      "Así como atrapaste cada corazón,<br>
+      tú atrapaste el mío para siempre.<br>
+      <em>Te amo, mi canelita hermosa. ♥</em>"
+    </p>
+    <button class="btn-replay" onclick="location.reload()">Jugar de nuevo ♥</button>
+  </div>
+</div>
+
+<script>
+// ===== CONFIG =====
+const GOAL = 50;
+const MAX_MISSES = 5;
+const BASKET_W = 90;
+const BASKET_H = 34;
+
+// Photos (replace url with your photo URLs)
+// ✏️ Para agregar fotos: { type:'photo', url:'tu-foto.jpg', points:3, emoji:null }
+const ITEM_TYPES = [
+  { type:'heart', emoji:'💕', points:1, weight:40 },
+  { type:'heart', emoji:'♥',  points:1, weight:30 },
+  { type:'heart', emoji:'💖', points:2, weight:15 },
+  { type:'heart', emoji:'💗', points:1, weight:20 },
+  { type:'photo', url:'atrapa1.jpeg', points:3, weight:8 },
+  { type:'photo', url:'Atrapa2.jpeg', points:3, weight:8 },
+  { type:'photo', url:'Atrapa3.jpeg',  points:3, weight:7 },
+  { type:'bad',   emoji:'💨', points:0, weight:12, bad:true },
+];
+
+// Pre-cargar imágenes al inicio
+const LOADED_IMGS = {};
+ITEM_TYPES.filter(t => t.url).forEach(t => {
+  const img = new Image();
+  img.src = t.url;
+  LOADED_IMGS[t.url] = img;
+});
+
+// ===== STATE =====
+let canvas, ctx, W, H;
+let score = 0, misses = 0, gameOver = false, won = false;
+let basketX, items = [], particles = [], lastSpawn = 0;
+let touchX = null, animId = null;
+let spawnInterval = 1400;
+let lastTime = 0;
+
+function startGame() {
+  document.getElementById('welcome').classList.add('hide');
+  setTimeout(() => {
+    document.getElementById('welcome').style.display = 'none';
+    document.getElementById('game-canvas').style.display = 'block';
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('progress-bar-wrap').style.display = 'block';
+    initGame();
+  }, 1000);
+}
+
+function initGame() {
+  canvas = document.getElementById('game-canvas');
+  ctx = canvas.getContext('2d');
+  resize();
+  window.addEventListener('resize', resize);
+
+  basketX = W / 2;
+  score = 0; misses = 0; gameOver = false; won = false;
+  items = []; particles = [];
+  updateLives();
+  updateScore();
+
+  // Touch controls
+  canvas.addEventListener('touchstart', onTouch, { passive: true });
+  canvas.addEventListener('touchmove',  onTouch, { passive: true });
+  canvas.addEventListener('touchend',   () => touchX = null, { passive: true });
+  // Mouse fallback
+  canvas.addEventListener('mousemove', e => { touchX = e.clientX; });
+
+  animId = requestAnimationFrame(loop);
+}
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  if (!basketX) basketX = W / 2;
+}
+
+function onTouch(e) {
+  if (e.touches.length > 0) touchX = e.touches[0].clientX;
+}
+
+// ===== MAIN LOOP =====
+function loop(ts) {
+  if (gameOver) return;
+  const dt = Math.min(ts - lastTime, 50);
+  lastTime = ts;
+
+  // Move basket
+  if (touchX !== null) {
+    const half = BASKET_W / 2;
+    const target = Math.max(half, Math.min(W - half, touchX));
+    basketX += (target - basketX) * 0.18;
+  }
+
+  // Spawn
+  spawnInterval = Math.max(600, 1400 - score * 8);
+  if (ts - lastSpawn > spawnInterval) { spawnItem(); lastSpawn = ts; }
+
+  // Draw
+  drawBg();
+  updateAndDrawItems(dt);
+  updateAndDrawParticles(dt);
+  drawBasket();
+
+  animId = requestAnimationFrame(loop);
+}
+
+// ===== BACKGROUND =====
+function drawBg() {
+  ctx.clearRect(0, 0, W, H);
+  // Subtle gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#0e0610');
+  grad.addColorStop(1, '#180d1e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ===== ITEMS =====
+function weightedRandom() {
+  const total = ITEM_TYPES.reduce((s, t) => s + t.weight, 0);
+  let r = Math.random() * total;
+  for (const t of ITEM_TYPES) { r -= t.weight; if (r <= 0) return t; }
+  return ITEM_TYPES[0];
+}
+
+function spawnItem() {
+  const type = weightedRandom();
+  const size = type.type === 'photo' ? 52 : 36 + Math.random() * 16;
+  items.push({
+    ...type,
+    x: size/2 + Math.random() * (W - size),
+    y: -size,
+    vy: 1.8 + Math.random() * 1.4 + score * 0.015,
+    size,
+    rotation: (Math.random() - 0.5) * 0.4,
+    rotSpeed: (Math.random() - 0.5) * 0.04,
+    opacity: 1,
+    img: type.url ? LOADED_IMGS[type.url] : null,
+  });
+}
+
+function updateAndDrawItems(dt) {
+  items = items.filter(item => {
+    item.y += item.vy * (dt / 16);
+    item.rotation += item.rotSpeed;
+
+    // Check catch
+    const bLeft  = basketX - BASKET_W / 2;
+    const bRight = basketX + BASKET_W / 2;
+    const bTop   = H - 80;
+    const bBot   = H - 80 + BASKET_H;
+
+    if (item.x > bLeft && item.x < bRight && item.y + item.size/2 > bTop && item.y - item.size/2 < bBot) {
+      if (!item.bad) {
+        score += item.points;
+        updateScore();
+        spawnCatchParticles(item.x, bTop, item.type === 'photo');
+        showCombo(item.x, bTop - 20, item.points > 1 ? `+${item.points} ✨` : '+1 ♥');
+        if (score >= GOAL) { setTimeout(triggerWin, 300); gameOver = true; }
+      } else {
+        misses++;
+        updateLives();
+        spawnBadParticles(item.x, bTop);
+        if (misses >= MAX_MISSES) { setTimeout(triggerLose, 400); gameOver = true; }
+      }
+      return false;
+    }
+
+    // Missed (fell off screen)
+    if (item.y - item.size/2 > H) {
+      if (!item.bad) {
+        misses++;
+        updateLives();
+        if (misses >= MAX_MISSES) { setTimeout(triggerLose, 400); gameOver = true; }
+      }
+      return false;
+    }
+
+    drawItem(item);
+    return true;
+  });
+}
+
+function drawItem(item) {
+  ctx.save();
+  ctx.translate(item.x, item.y);
+  ctx.rotate(item.rotation);
+  ctx.globalAlpha = item.opacity;
+
+  if (item.url && item.img) {
+    // Circular photo
+    ctx.beginPath();
+    ctx.arc(0, 0, item.size / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(item.img, -item.size/2, -item.size/2, item.size, item.size);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.rotate(item.rotation);
+    ctx.globalAlpha = item.opacity;
+    // Border
+    ctx.strokeStyle = 'rgba(201,169,110,0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, item.size / 2, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    // Emoji
+    ctx.font = `${item.size}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // Glow for hearts
+    if (item.type === 'heart') {
+      ctx.shadowColor = 'rgba(212,96,122,0.6)';
+      ctx.shadowBlur = 12;
+    } else if (item.type === 'photo') {
+      ctx.shadowColor = 'rgba(201,169,110,0.7)';
+      ctx.shadowBlur = 16;
+    }
+    ctx.fillText(item.emoji, 0, 0);
+  }
+  ctx.restore();
+}
+
+// ===== BASKET =====
+function drawBasket() {
+  const bx = basketX, by = H - 80;
+  const bw = BASKET_W, bh = BASKET_H;
+
+  ctx.save();
+
+  // Glow
+  ctx.shadowColor = 'rgba(212,96,122,0.5)';
+  ctx.shadowBlur = 20;
+
+  // Body
+  const grad = ctx.createLinearGradient(bx - bw/2, by, bx + bw/2, by + bh);
+  grad.addColorStop(0, 'rgba(212,96,122,0.25)');
+  grad.addColorStop(1, 'rgba(139,45,66,0.35)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(bx - bw/2, by);
+  ctx.lineTo(bx + bw/2, by);
+  ctx.lineTo(bx + bw/2 - 8, by + bh);
+  ctx.lineTo(bx - bw/2 + 8, by + bh);
+  ctx.closePath();
+  ctx.fill();
+
+  // Border
+  ctx.strokeStyle = 'rgba(201,169,110,0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Heart on basket
+  ctx.shadowBlur = 0;
+  ctx.font = '18px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('♥', bx, by + bh/2);
+
+  ctx.restore();
+}
+
+// ===== PARTICLES =====
+function spawnCatchParticles(x, y, isPhoto) {
+  const colors = isPhoto
+    ? ['#c9a96e','#e8d5a3','#fdf0f5']
+    : ['#d4607a','#f0a0b5','#fdf0f5','#c9a96e'];
+  for (let i = 0; i < 18; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const sp = 2 + Math.random() * 4;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * sp,
+      vy: Math.sin(angle) * sp - 2,
+      life: 1,
+      decay: 0.04 + Math.random() * 0.04,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      r: 2 + Math.random() * 3,
+    });
+  }
+}
+
+function spawnBadParticles(x, y) {
+  for (let i = 0; i < 10; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    particles.push({ x, y, vx: Math.cos(angle)*3, vy: Math.sin(angle)*3-1, life:1, decay:0.06, color:'rgba(100,50,60,0.8)', r:3 });
+  }
+}
+
+function updateAndDrawParticles(dt) {
+  particles = particles.filter(p => {
+    p.x += p.vx * (dt/16);
+    p.y += p.vy * (dt/16);
+    p.vy += 0.1;
+    p.life -= p.decay;
+    if (p.life <= 0) return false;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(0, p.r * p.life), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    return true;
+  });
+}
+
+// ===== HUD =====
+function updateScore() {
+  document.getElementById('score-display').textContent = score;
+  const pct = Math.min(100, (score / GOAL) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function updateLives() {
+  const el = document.getElementById('lives-display');
+  el.innerHTML = '';
+  for (let i = 0; i < MAX_MISSES; i++) {
+    const h = document.createElement('span');
+    h.textContent = i < (MAX_MISSES - misses) ? '♥' : '♡';
+    h.style.color = i < (MAX_MISSES - misses) ? '#d4607a' : 'rgba(212,96,122,0.25)';
+    h.style.transition = 'color 0.3s';
+    el.appendChild(h);
+  }
+}
+
+// ===== COMBO POPUP =====
+function showCombo(x, y, text) {
+  const el = document.createElement('div');
+  el.className = 'combo-pop';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top  = y + 'px';
+  el.style.transform = 'translateX(-50%)';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+// ===== WIN / LOSE =====
+function triggerWin() {
+  cancelAnimationFrame(animId);
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('progress-bar-wrap').style.display = 'none';
+  document.getElementById('win-score-text').textContent = `¡Atrapaste ${score} corazones! 💕`;
+  document.getElementById('win-screen').classList.add('show');
+  startFireworks();
+  launchConfetti();
+}
+
+function triggerLose() {
+  cancelAnimationFrame(animId);
+  // Restart with a gentle message
+  const ws = document.getElementById('win-screen');
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('progress-bar-wrap').style.display = 'none';
+  document.querySelector('.win-eyebrow').textContent = '¡Casi lo logras!';
+  document.querySelector('.win-title').innerHTML = 'Inténtalo<br><span>de nuevo ♥</span>';
+  document.querySelector('.win-message').innerHTML = '"No te rindas, cada intento<br>es un corazón más para mí.<br><em>¡Tú puedes, mi amor! ♥</em>"';
+  document.getElementById('win-score-text').textContent = `Llegaste a ${score} puntos 💕`;
+  ws.classList.add('show');
+}
+
+// ===== FIREWORKS =====
+let fwActive = false, fwAnim = null;
+function startFireworks() {
+  const c = document.getElementById('fireworks-canvas');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  const ctx2 = c.getContext('2d');
+  fwActive = true;
+  let pts = [];
+  const colors = ['#d4607a','#f0a0b5','#c9a96e','#e8d5a3','#fdf0f5','#6dbf8a'];
+  function explode(x,y){ const n=70+Math.floor(Math.random()*30); for(let i=0;i<n;i++){ const a=(Math.PI*2/n)*i+Math.random()*0.3,sp=2+Math.random()*5; pts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:0.013+Math.random()*0.014,color:colors[Math.floor(Math.random()*colors.length)],r:2+Math.random()*2.5,heart:Math.random()>0.5}); } }
+  function dH(x,y,s,cl,al){ ctx2.save(); ctx2.globalAlpha=al; ctx2.fillStyle=cl; ctx2.beginPath(); ctx2.moveTo(x,y); ctx2.bezierCurveTo(x,y-s,x-s*1.5,y-s,x-s*1.5,y-s*.5); ctx2.bezierCurveTo(x-s*1.5,y+s*.3,x,y+s*1.2,x,y+s*1.5); ctx2.bezierCurveTo(x,y+s*1.2,x+s*1.5,y+s*.3,x+s*1.5,y-s*.5); ctx2.bezierCurveTo(x+s*1.5,y-s,x,y-s,x,y); ctx2.fill(); ctx2.restore(); }
+  let last=0;
+  function fl(ts){ if(!fwActive){ctx2.clearRect(0,0,c.width,c.height);return;} ctx2.fillStyle='rgba(10,3,16,0.18)'; ctx2.fillRect(0,0,c.width,c.height); if(ts-last>650){explode(c.width*(0.2+Math.random()*0.6),c.height*(0.1+Math.random()*0.5));last=ts;} pts=pts.filter(p=>p.life>0.01); pts.forEach(p=>{ p.x+=p.vx;p.y+=p.vy;p.vy+=0.06;p.vx*=0.99;p.life-=p.decay; const r=Math.max(0,p.r*p.life); if(p.heart)dH(p.x,p.y,Math.max(0,p.r*.9*p.life),p.color,p.life); else{ctx2.globalAlpha=p.life;ctx2.fillStyle=p.color;ctx2.beginPath();ctx2.arc(p.x,p.y,r,0,Math.PI*2);ctx2.fill();ctx2.globalAlpha=1;} }); fwAnim=requestAnimationFrame(fl); }
+  fwAnim=requestAnimationFrame(fl);
+  setTimeout(()=>{fwActive=false;if(fwAnim)cancelAnimationFrame(fwAnim);ctx2.clearRect(0,0,c.width,c.height);},9000);
+}
+
+function launchConfetti(){
+  const colors=['#d4607a','#f0a0b5','#c9a96e','#e8d5a3','#fdf0f5'];
+  const style=document.createElement('style');
+  style.textContent='@keyframes cFall{0%{transform:translateY(-100px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}';
+  document.head.appendChild(style);
+  for(let i=0;i<70;i++) setTimeout(()=>{ const p=document.createElement('div'); p.style.cssText=`position:fixed;pointer-events:none;z-index:200;left:${Math.random()*100}vw;width:${4+Math.random()*7}px;height:${4+Math.random()*7}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'0'};animation:cFall ${2+Math.random()*3}s linear forwards`; document.body.appendChild(p); setTimeout(()=>p.remove(),5000); },i*45);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle Romántico ♥</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0610;
+    --bg2: #180d1e;
+    --rose: #d4607a;
+    --rose-light: #f0a0b5;
+    --rose-dark: #8b2d42;
+    --cream: #fdf0f5;
+    --gold: #c9a96e;
+    --gold-light: #e8d5a3;
+    --muted: rgba(253,240,245,0.35);
+    --correct: #6dbf8a;
+    --present: #e8b84b;
+    --absent: #3a2535;
+    --absent-text: rgba(253,240,245,0.25);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Cormorant Garamond', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 70% 50% at 15% 15%, rgba(212,96,122,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 70% at 85% 85%, rgba(139,45,66,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, var(--bg2) 0%, var(--bg) 100%);
+    pointer-events: none;
+  }
+
+  canvas#bg-canvas {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.6;
+  }
+
+  /* ===== WELCOME ===== */
+  #welcome {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 2rem;
+    background: radial-gradient(ellipse 130% 130% at 50% 50%, #2a0e1a 0%, #0a0310 100%);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+  #welcome.hide { opacity: 0; pointer-events: none; transform: scale(1.04); }
+
+  .w-icon { font-size: 3.5rem; margin-bottom: 1rem; animation: floatIcon 3.5s ease infinite; }
+  @keyframes floatIcon { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-14px) rotate(3deg)} }
+
+  .w-eyebrow {
+    font-size: 0.7rem; letter-spacing: 0.55em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 0.8rem;
+    animation: fadeUp 1s 0.3s both; opacity: 0;
+  }
+
+  .w-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 9vw, 6rem); font-style: italic;
+    color: var(--cream); line-height: 1;
+    text-shadow: 0 0 80px rgba(212,96,122,0.45);
+    margin-bottom: 0.3rem;
+    animation: fadeUp 1s 0.5s both; opacity: 0;
+  }
+  .w-title span { color: var(--rose-light); }
+
+  .w-sub {
+    font-size: clamp(1rem, 2.5vw, 1.25rem); font-style: italic;
+    color: var(--gold-light); margin: 1.2rem 0 0.6rem; line-height: 1.6;
+    animation: fadeUp 1s 0.7s both; opacity: 0;
+  }
+
+  .w-rules {
+    font-size: 0.85rem; color: var(--muted); line-height: 1.9;
+    margin-bottom: 2rem; max-width: 380px;
+    animation: fadeUp 1s 0.9s both; opacity: 0;
+  }
+
+  .w-legend {
+    display: flex; gap: 1.5rem; justify-content: center;
+    margin-bottom: 2rem;
+    animation: fadeUp 1s 1.1s both; opacity: 0;
+  }
+  .w-legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--muted); }
+  .w-dot { width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0; }
+  .w-dot.correct { background: var(--correct); }
+  .w-dot.present { background: var(--present); }
+  .w-dot.absent  { background: #555; }
+
+  .btn-start {
+    font-family: 'Cormorant Garamond', serif; font-size: 1rem;
+    letter-spacing: 0.35em; text-transform: uppercase; color: #1a0a10;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    border: none; padding: 1rem 3rem; border-radius: 50px; cursor: pointer;
+    transition: all 0.3s; box-shadow: 0 8px 30px rgba(201,169,110,0.3);
+    animation: fadeUp 1s 1.3s both; opacity: 0;
+  }
+  .btn-start:hover { transform: scale(1.06); box-shadow: 0 12px 40px rgba(201,169,110,0.5); }
+
+  /* ===== MAIN ===== */
+  .app {
+    position: relative; z-index: 2;
+    max-width: 560px; margin: 0 auto; padding: 1.5rem 1rem 3rem;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  /* Header */
+  .top-bar {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.8rem; padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(201,169,110,0.2);
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif; font-style: italic;
+    font-size: 1.5rem; color: var(--cream);
+    text-shadow: 0 0 30px rgba(212,96,122,0.4);
+  }
+  .logo span { color: var(--rose-light); }
+
+  .progress-pills { display: flex; gap: 0.4rem; }
+  .pill {
+    width: 26px; height: 8px; border-radius: 4px;
+    background: rgba(201,169,110,0.2); transition: all 0.4s;
+  }
+  .pill.done { background: var(--correct); }
+  .pill.active { background: var(--rose); animation: pillPulse 1.5s ease infinite; }
+  @keyframes pillPulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  /* Clue */
+  .clue-box {
+    width: 100%; background: rgba(212,96,122,0.08);
+    border: 1px solid rgba(212,96,122,0.25); border-radius: 12px;
+    padding: 1rem 1.5rem; margin-bottom: 1.8rem; text-align: center;
+    animation: fadeDown 0.6s ease both;
+  }
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
+
+  .clue-label {
+    font-size: 0.65rem; letter-spacing: 0.45em; text-transform: uppercase;
+    color: var(--rose-light); margin-bottom: 0.4rem;
+  }
+  .clue-text {
+    font-size: clamp(0.95rem, 2.5vw, 1.1rem); font-style: italic;
+    color: var(--gold-light); line-height: 1.5;
+  }
+
+  /* Word number */
+  .word-counter {
+    font-size: 0.7rem; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 1.2rem;
+  }
+
+  /* Grid */
+  .grid-wrap { margin-bottom: 1.8rem; }
+
+  .tile-row {
+    display: flex; gap: 6px; margin-bottom: 6px; justify-content: center;
+  }
+
+  .tile {
+    width: 52px; height: 52px;
+    border: 2px solid rgba(201,169,110,0.2);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 1.3rem; font-weight: 500;
+    color: var(--cream); text-transform: uppercase;
+    transition: border-color 0.15s, transform 0.1s;
+    position: relative; overflow: hidden;
+    background: rgba(255,255,255,0.03);
+  }
+
+  @media (max-width: 400px) {
+    .tile { width: 40px; height: 40px; font-size: 1rem; }
+    .tile-row { gap: 4px; margin-bottom: 4px; }
+  }
+
+  .tile.active-row { border-color: rgba(201,169,110,0.5); }
+  .tile.filled { border-color: rgba(201,169,110,0.6); animation: tilePop 0.12s ease; }
+  @keyframes tilePop { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+
+  .tile.flip {
+    animation: tileFlip 0.5s ease forwards;
+  }
+  @keyframes tileFlip {
+    0%   { transform: rotateX(0deg); }
+    49%  { transform: rotateX(90deg); }
+    50%  { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  .tile.correct { background: var(--correct); border-color: var(--correct); color: #0e2418; }
+  .tile.present { background: var(--present); border-color: var(--present); color: #2a1e00; }
+  .tile.absent  { background: var(--absent);  border-color: var(--absent);  color: var(--absent-text); }
+
+  .tile.shake { animation: tileShake 0.5s ease; }
+  @keyframes tileShake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)}
+    40%{transform:translateX(6px)} 60%{transform:translateX(-4px)}
+    80%{transform:translateX(4px)}
+  }
+
+  /* Keyboard */
+  .keyboard { width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .key-row { display: flex; gap: 5px; justify-content: center; }
+
+  .key {
+    font-family: 'DM Mono', monospace; font-size: 0.8rem; font-weight: 500;
+    color: var(--cream); text-transform: uppercase; letter-spacing: 0.05em;
+    background: rgba(253,240,245,0.08); border: 1px solid rgba(201,169,110,0.2);
+    border-radius: 7px; padding: 0;
+    width: 36px; height: 42px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key.wide { width: 54px; font-size: 0.65rem; }
+  .key:hover { background: rgba(253,240,245,0.14); transform: translateY(-1px); }
+  .key:active { transform: scale(0.94); }
+  .key.correct { background: var(--correct); border-color: var(--correct); color: #0e2418; }
+  .key.present { background: var(--present); border-color: var(--present); color: #2a1e00; }
+  .key.absent  { background: var(--absent);  border-color: transparent; color: var(--absent-text); }
+
+  @media (max-width: 400px) {
+    .key { width: 30px; height: 38px; font-size: 0.7rem; }
+    .key.wide { width: 46px; }
+    .key-row { gap: 4px; }
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 1.5rem; left: 50%; transform: translateX(-50%) translateY(-80px);
+    background: rgba(253,240,245,0.95); color: #1a0a10;
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 1rem; padding: 0.7rem 1.8rem; border-radius: 50px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4); z-index: 200;
+    transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none; white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Round result banner */
+  .result-banner {
+    width: 100%; text-align: center; padding: 1.2rem;
+    border-radius: 12px; margin-bottom: 1.5rem;
+    animation: fadeDown 0.5s ease both;
+  }
+  .result-banner.won  { background: rgba(109,191,138,0.12); border: 1px solid rgba(109,191,138,0.3); }
+  .result-banner.lost { background: rgba(212,96,122,0.1);  border: 1px solid rgba(212,96,122,0.25); }
+  .result-banner h3 { font-family:'Playfair Display',serif; font-style:italic; font-size:1.3rem; margin-bottom:0.3rem; }
+  .result-banner.won  h3 { color: var(--correct); }
+  .result-banner.lost h3 { color: var(--rose-light); }
+  .result-banner p { font-size:0.9rem; color:var(--muted); }
+  .result-banner .answer { font-family:'DM Mono',monospace; font-size:1.1rem; color:var(--cream); letter-spacing:0.2em; margin-top:0.4rem; }
+
+  .btn-next {
+    font-family: 'Cormorant Garamond', serif; font-size: 0.9rem;
+    letter-spacing: 0.3em; text-transform: uppercase; color: #1a0a10;
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    border: none; padding: 0.75rem 2.2rem; border-radius: 50px; cursor: pointer;
+    margin-top: 1rem; transition: all 0.3s; display: none;
+  }
+  .btn-next:hover { transform: scale(1.05); }
+  .btn-next.visible { display: inline-block; }
+
+  /* WIN SCREEN */
+  #win-screen {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(10,3,16,0.97);
+    align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; padding: 2rem;
+  }
+  #win-screen.show { display: flex; animation: winFade 0.8s ease both; }
+  @keyframes winFade { from{opacity:0} to{opacity:1} }
+
+  .win-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(212,96,122,0.2) 0%, transparent 70%);
+    animation: glowP 3s ease infinite;
+  }
+  @keyframes glowP { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+
+  .win-inner { position: relative; z-index: 2; max-width: 560px; }
+
+  .win-emoji { font-size: 3.5rem; margin-bottom: 1rem; animation: winBounce 0.8s 0.3s both; opacity:0; }
+  @keyframes winBounce { from{opacity:0;transform:scale(0.3) rotate(-20deg)} to{opacity:1;transform:scale(1) rotate(0)} }
+
+  .win-eyebrow { font-size:0.7rem; letter-spacing:0.5em; text-transform:uppercase; color:var(--gold); margin-bottom:0.8rem; animation: fadeUp 0.8s 0.6s both; opacity:0; }
+  .win-title { font-family:'Playfair Display',serif; font-style:italic; font-size:clamp(2.5rem,8vw,4.5rem); color:var(--cream); text-shadow:0 0 60px rgba(212,96,122,0.5); line-height:1.1; margin-bottom:1.5rem; animation: fadeUp 0.8s 0.8s both; opacity:0; }
+  .win-title span { color:var(--rose-light); }
+  .win-divider { width:100px; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); margin:0 auto 1.5rem; animation:fadeUp 0.8s 1s both; opacity:0; }
+
+  .win-words {
+    display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center;
+    margin-bottom: 2rem; animation: fadeUp 0.8s 1.2s both; opacity: 0;
+  }
+  .win-word-chip {
+    font-family: 'DM Mono', monospace; font-size: 0.85rem; letter-spacing: 0.15em;
+    padding: 0.4rem 1rem; border-radius: 50px;
+    background: rgba(109,191,138,0.15); border: 1px solid rgba(109,191,138,0.4);
+    color: var(--correct);
+  }
+  .win-word-chip.missed {
+    background: rgba(212,96,122,0.1); border-color: rgba(212,96,122,0.3);
+    color: var(--rose-light);
+  }
+
+  .win-message { font-size:clamp(1rem,2.5vw,1.3rem); font-style:italic; color:var(--gold-light); line-height:1.8; margin-bottom:2rem; animation:fadeUp 0.8s 1.4s both; opacity:0; }
+
+  .btn-replay { font-family:'Cormorant Garamond',serif; font-size:0.9rem; letter-spacing:0.3em; text-transform:uppercase; color:#1a0a10; background:linear-gradient(135deg,var(--gold-light),var(--gold)); border:none; padding:0.9rem 2.5rem; border-radius:50px; cursor:pointer; transition:all 0.3s; animation:fadeUp 0.8s 1.6s both; opacity:0; }
+  .btn-replay:hover { transform:scale(1.05); }
+
+  #fireworks-canvas { position:fixed; inset:0; z-index:101; pointer-events:none; }
+  .float-heart { position:fixed; pointer-events:none; z-index:90; animation:fheart 1.4s ease forwards; }
+  @keyframes fheart { 0%{opacity:1;transform:translateY(0) scale(1)} 50%{opacity:.9;transform:translateY(-55px) scale(1.3)} 100%{opacity:0;transform:translateY(-130px) scale(0.4)} }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ===== BACK TO MENU BUTTON ===== */
+  #btn-menu {
+    position: fixed; bottom: 1rem; left: 1rem; z-index: 300;
+    font-family: 'Cormorant Garamond', serif; font-size: 0.75rem;
+    letter-spacing: 0.25em; text-transform: uppercase;
+    color: rgba(253,246,240,0.6);
+    background: rgba(11,6,16,0.75);
+    border: 1px solid rgba(201,169,110,0.25);
+    padding: 0.55rem 1.1rem; border-radius: 50px; cursor: pointer;
+    transition: all 0.3s; backdrop-filter: blur(10px);
+    text-decoration: none; display: flex; align-items: center; gap: 0.4rem;
+  }
+  #btn-menu:hover {
+    color: var(--gold-light);
+    border-color: rgba(201,169,110,0.55);
+    background: rgba(200,83,106,0.18);
+    transform: translateX(-3px);
+  }
+  #btn-menu .arr { font-size: 1rem; transition: transform 0.3s; display: inline-block; }
+  #btn-menu:hover .arr { transform: translateX(-3px); }
+
+</style>
+</head>
+<body>
+<!-- BACK TO MENU -->
+<a id="btn-menu" href="index.html">
+  <span class="arr">&#8249;</span>
+  <span>Menú</span>
+</a>
+
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="fireworks-canvas"></canvas>
+<div id="toast"></div>
+
+<!-- WELCOME -->
+<div id="welcome">
+  <div class="w-icon">💌</div>
+  <p class="w-eyebrow">Un juego solo para ti</p>
+  <h1 class="w-title">Wordle <span>Romántico</span></h1>
+  <p class="w-sub">Adivina las 5 palabras especiales<br>que elegí pensando en nosotros...</p>
+  <div class="w-rules">
+    Tendrás <strong>5 intentos</strong> por palabra.<br>
+    Usa las pistas de color para guiarte.<br>
+    ¡Al final hay una sorpresa esperándote! ♥
+  </div>
+  <div class="w-legend">
+    <div class="w-legend-item"><div class="w-dot correct"></div><span>Letra correcta</span></div>
+    <div class="w-legend-item"><div class="w-dot present"></div><span>Letra existe</span></div>
+    <div class="w-legend-item"><div class="w-dot absent"></div><span>No está</span></div>
+  </div>
+  <button class="btn-start" onclick="startGame()">Comenzar ♥</button>
+</div>
+
+<!-- GAME -->
+<div class="app" id="app" style="opacity:0;pointer-events:none">
+  <div class="top-bar">
+    <div class="logo">Wordle <span>♥</span></div>
+    <div class="progress-pills" id="pills"></div>
+  </div>
+  <div class="clue-box" id="clue-box">
+    <div class="clue-label">✦ Pista ✦</div>
+    <div class="clue-text" id="clue-text"></div>
+  </div>
+  <div class="word-counter" id="word-counter"></div>
+  <div class="grid-wrap" id="grid-wrap"></div>
+  <div id="result-area"></div>
+  <div class="keyboard" id="keyboard"></div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="win-screen">
+  <div class="win-glow"></div>
+  <div class="win-inner">
+    <div class="win-emoji">♥</div>
+    <p class="win-eyebrow">Lo lograste, mi amor</p>
+    <h2 class="win-title">Eres mi<br><span>todo.</span></h2>
+    <div class="win-divider"></div>
+    <div class="win-words" id="win-words"></div>
+    <p class="win-message">
+      "Cada palabra de este juego tiene un pedacito de lo que somos.<br>
+      Gracias por existir, por estar, por ser tú.<br>
+      <em>Te amo, mi conejita. Siempre.</em>"
+    </p>
+    <button class="btn-replay" onclick="location.reload()">Jugar de nuevo ♥</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const WORDS = [
+  { word: 'AMOCHITA', clue: 'Palabra cariñosa que te digo siempre... variante de "amor" ♥' },
+  { word: 'CONEJITA', clue: 'El apodo más marcado que nos tenemos 🥰' },
+  { word: 'ABRIL',    clue: 'El mes en que nació lo más bonito del mundo ♥️' },
+  { word: 'ATARDECER',clue: 'Cada que veo uno me acuerdo de ti, mi amor 🌅' },
+  { word: 'CHORRILLOS',clue: 'Hermoso lugar con playas, atardeceres... y donde vive el amor de mi vida 🌊' },
+];
+const MAX_ATTEMPTS = 5;
+
+// ===== STATE =====
+let currentWordIdx = 0;
+let currentRow = 0;
+let currentCol = 0;
+let currentInput = [];
+let board = [];
+let keyStates = {};
+let roundOver = false;
+let wordResults = []; // true=won, false=lost
+
+// ===== STARS BG =====
+(function(){
+  const c=document.getElementById('bg-canvas'), ctx=c.getContext('2d');
+  let s=[];
+  function resize(){ c.width=window.innerWidth; c.height=window.innerHeight; s=[]; const n=Math.floor(c.width*c.height/6000); for(let i=0;i<n;i++) s.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.1+0.2,ph:Math.random()*Math.PI*2,sp:Math.random()*0.007+0.002}); }
+  function draw(){ ctx.clearRect(0,0,c.width,c.height); const t=Date.now()/1000; s.forEach(p=>{ const a=0.1+0.5*(0.5+0.5*Math.sin(t*p.sp*60+p.ph)); ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=`rgba(232,213,163,${a})`; ctx.fill(); }); requestAnimationFrame(draw); }
+  window.addEventListener('resize',resize); resize(); draw();
+})();
+
+// ===== INIT =====
+function startGame(){
+  const w=document.getElementById('welcome');
+  w.classList.add('hide');
+  setTimeout(()=>{ w.style.display='none'; const app=document.getElementById('app'); app.style.opacity='1'; app.style.pointerEvents='auto'; },1000);
+  loadWord(0);
+  buildKeyboard();
+}
+
+function loadWord(idx){
+  currentWordIdx=idx; currentRow=0; currentCol=0; currentInput=[]; board=[]; keyStates={}; roundOver=false;
+  document.getElementById('result-area').innerHTML='';
+  buildGrid();
+  updatePills();
+  document.getElementById('clue-text').textContent=WORDS[idx].clue;
+  document.getElementById('word-counter').textContent=`Palabra ${idx+1} de ${WORDS.length}`;
+  document.getElementById('clue-box').style.animation='none'; 
+  void document.getElementById('clue-box').offsetWidth;
+  document.getElementById('clue-box').style.animation='fadeDown 0.6s ease both';
+  updateKeyboard();
+  const nextBtn=document.getElementById('next-btn');
+  if(nextBtn) nextBtn.classList.remove('visible');
+}
+
+function buildGrid(){
+  const word=WORDS[currentWordIdx].word;
+  const len=word.length;
+  const wrap=document.getElementById('grid-wrap');
+  wrap.innerHTML='';
+  board=[];
+  for(let r=0;r<MAX_ATTEMPTS;r++){
+    const row=document.createElement('div');
+    row.className='tile-row'; row.id=`row-${r}`;
+    const rowTiles=[];
+    for(let c=0;c<len;c++){
+      const tile=document.createElement('div');
+      tile.className='tile'; tile.id=`tile-${r}-${c}`;
+      if(r===0) tile.classList.add('active-row');
+      row.appendChild(tile); rowTiles.push(tile);
+    }
+    wrap.appendChild(row); board.push(rowTiles);
+  }
+}
+
+function updatePills(){
+  const pills=document.getElementById('pills');
+  pills.innerHTML='';
+  WORDS.forEach((_,i)=>{
+    const p=document.createElement('div');
+    p.className='pill';
+    if(i<currentWordIdx) p.classList.add('done');
+    else if(i===currentWordIdx) p.classList.add('active');
+    pills.appendChild(p);
+  });
+}
+
+// ===== KEYBOARD =====
+const ROWS=[['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L','Ñ'],['ENTER','Z','X','C','V','B','N','M','⌫']];
+
+function buildKeyboard(){
+  const kb=document.getElementById('keyboard');
+  kb.innerHTML='';
+  ROWS.forEach(row=>{
+    const r=document.createElement('div'); r.className='key-row';
+    row.forEach(k=>{
+      const btn=document.createElement('div');
+      btn.className='key'; if(k==='ENTER'||k==='⌫') btn.classList.add('wide');
+      btn.textContent=k; btn.dataset.key=k;
+      btn.addEventListener('click',()=>handleKey(k));
+      r.appendChild(btn);
+    });
+    kb.appendChild(r);
+  });
+}
+
+function updateKeyboard(){
+  document.querySelectorAll('.key').forEach(k=>{
+    const letter=k.dataset.key;
+    const state=keyStates[letter];
+    k.classList.remove('correct','present','absent');
+    if(state) k.classList.add(state);
+  });
+}
+
+// ===== INPUT =====
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('welcome').style.display==='none'||document.getElementById('welcome').classList.contains('hide')){
+    const k=e.key.toUpperCase();
+    if(k==='ENTER') handleKey('ENTER');
+    else if(k==='BACKSPACE') handleKey('⌫');
+    else if(/^[A-ZÁÉÍÓÚÜÑ]$/.test(k)) handleKey(k);
+  }
+});
+
+function handleKey(k){
+  if(roundOver) return;
+  const word=WORDS[currentWordIdx].word;
+  if(k==='⌫'){
+    if(currentCol>0){ currentCol--; currentInput.pop(); board[currentRow][currentCol].textContent=''; board[currentRow][currentCol].classList.remove('filled'); }
+  } else if(k==='ENTER'){
+    if(currentInput.length<word.length){ shakeRow(currentRow); showToast('Faltan letras 💕'); return; }
+    submitRow();
+  } else {
+    if(currentCol<word.length){
+      currentInput.push(k); board[currentRow][currentCol].textContent=k;
+      board[currentRow][currentCol].classList.add('filled'); currentCol++;
+    }
+  }
+}
+
+function submitRow(){
+  const word=WORDS[currentWordIdx].word;
+  const guess=currentInput.join('');
+  const result=evaluateGuess(guess,word);
+
+  // Flip tiles with delay
+  result.forEach((state,i)=>{
+    const tile=board[currentRow][i];
+    setTimeout(()=>{
+      tile.classList.add('flip');
+      setTimeout(()=>{ tile.classList.remove('flip'); tile.classList.add(state); },250);
+    },i*100);
+  });
+
+  // Update key states after flip
+  setTimeout(()=>{
+    result.forEach((state,i)=>{
+      const letter=guess[i];
+      const cur=keyStates[letter];
+      if(state==='correct') keyStates[letter]='correct';
+      else if(state==='present'&&cur!=='correct') keyStates[letter]='present';
+      else if(!cur) keyStates[letter]='absent';
+    });
+    updateKeyboard();
+  },result.length*100+300);
+
+  const won=result.every(s=>s==='correct');
+  const lastRow=currentRow===MAX_ATTEMPTS-1;
+
+  setTimeout(()=>{
+    if(won){
+      wordResults.push(true);
+      spawnHearts();
+      showRoundResult(true, guess);
+    } else if(lastRow){
+      wordResults.push(false);
+      showRoundResult(false, guess);
+    } else {
+      currentRow++; currentCol=0; currentInput=[];
+      board[currentRow].forEach(t=>t.classList.add('active-row'));
+    }
+  },result.length*100+400);
+}
+
+function evaluateGuess(guess, word){
+  const result=Array(word.length).fill('absent');
+  const wordArr=word.split('');
+  const guessArr=guess.split('');
+  const used=Array(word.length).fill(false);
+
+  // First pass: correct
+  guessArr.forEach((l,i)=>{ if(l===wordArr[i]){ result[i]='correct'; used[i]=true; } });
+  // Second pass: present
+  guessArr.forEach((l,i)=>{ if(result[i]==='correct') return; for(let j=0;j<wordArr.length;j++){ if(!used[j]&&wordArr[j]===l){ result[i]='present'; used[j]=true; break; } } });
+  return result;
+}
+
+function shakeRow(r){ board[r].forEach(t=>{ t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); setTimeout(()=>t.classList.remove('shake'),500); }); }
+
+// ===== ROUND RESULT =====
+function showRoundResult(won, guess){
+  roundOver=true;
+  const word=WORDS[currentWordIdx].word;
+  const area=document.getElementById('result-area');
+  area.innerHTML='';
+  const banner=document.createElement('div');
+  banner.className=`result-banner ${won?'won':'lost'}`;
+
+  if(won){
+    banner.innerHTML=`<h3>¡Lo adivinaste! ♥</h3><p style="font-style:italic;color:var(--gold-light);margin-top:0.3rem">${WORDS[currentWordIdx].clue}</p>`;
+  } else {
+    banner.innerHTML=`<h3>¡Casi! Era esta:</h3><div class="answer">${word}</div>`;
+  }
+
+  const nextBtn=document.createElement('button');
+  nextBtn.id='next-btn'; nextBtn.className='btn-next visible';
+  nextBtn.textContent=currentWordIdx<WORDS.length-1 ? 'Siguiente palabra →' : '¡Ver mi sorpresa! ♥';
+  nextBtn.onclick=()=>{
+    if(currentWordIdx<WORDS.length-1) loadWord(currentWordIdx+1);
+    else showFinalWin();
+  };
+  banner.appendChild(nextBtn);
+  area.appendChild(banner);
+}
+
+// ===== TOAST =====
+let toastTimer=null;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// ===== HEARTS =====
+function spawnHearts(){
+  const chars=['💕','♥','💖','💗','✨','🌸'];
+  for(let i=0;i<8;i++) setTimeout(()=>{
+    const h=document.createElement('div');
+    h.className='float-heart';
+    h.textContent=chars[Math.floor(Math.random()*chars.length)];
+    h.style.left=(20+Math.random()*60)+'vw';
+    h.style.top=(30+Math.random()*40)+'vh';
+    h.style.fontSize=(1+Math.random()*1.2)+'rem';
+    document.body.appendChild(h);
+    setTimeout(()=>h.remove(),1500);
+  },i*80);
+}
+
+// ===== FINAL WIN =====
+function showFinalWin(){
+  const ws=document.getElementById('win-screen');
+  const ww=document.getElementById('win-words');
+  ww.innerHTML='';
+  WORDS.forEach((w,i)=>{
+    const chip=document.createElement('div');
+    chip.className='win-word-chip'+(wordResults[i]?'':' missed');
+    chip.textContent=w.word;
+    ww.appendChild(chip);
+  });
+  ws.classList.add('show');
+  startFireworks();
+  launchConfetti();
+}
+
+// ===== FIREWORKS =====
+let fwActive=false, fwAnim=null;
+function startFireworks(){
+  const canvas=document.getElementById('fireworks-canvas');
+  canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');
+  fwActive=true;
+  let pts=[];
+  const colors=['#d4607a','#f0a0b5','#c9a96e','#e8d5a3','#fdf0f5','#6dbf8a'];
+  function explode(x,y){ const n=70+Math.floor(Math.random()*30); for(let i=0;i<n;i++){ const a=(Math.PI*2/n)*i+Math.random()*0.3,sp=2+Math.random()*5; pts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:0.013+Math.random()*0.014,color:colors[Math.floor(Math.random()*colors.length)],r:2+Math.random()*2.5,heart:Math.random()>0.5}); } }
+  function dHeart(x,y,s,c,a){ ctx.save(); ctx.globalAlpha=a; ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x,y); ctx.bezierCurveTo(x,y-s,x-s*1.5,y-s,x-s*1.5,y-s*.5); ctx.bezierCurveTo(x-s*1.5,y+s*.3,x,y+s*1.2,x,y+s*1.5); ctx.bezierCurveTo(x,y+s*1.2,x+s*1.5,y+s*.3,x+s*1.5,y-s*.5); ctx.bezierCurveTo(x+s*1.5,y-s,x,y-s,x,y); ctx.fill(); ctx.restore(); }
+  let last=0;
+  function loop(ts){ if(!fwActive){ ctx.clearRect(0,0,canvas.width,canvas.height); return; } ctx.fillStyle='rgba(10,3,16,0.18)'; ctx.fillRect(0,0,canvas.width,canvas.height); if(ts-last>650){ explode(canvas.width*(0.2+Math.random()*0.6),canvas.height*(0.1+Math.random()*0.5)); last=ts; } pts=pts.filter(p=>p.life>0.01); pts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=0.06; p.vx*=0.99; p.life-=p.decay; const radius = Math.max(0, p.r*p.life); if(p.heart) dHeart(p.x,p.y,Math.max(0,p.r*.9*p.life),p.color,p.life); else { ctx.globalAlpha=p.life; ctx.fillStyle=p.color; ctx.beginPath(); ctx.arc(p.x,p.y,radius,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; } }); fwAnim=requestAnimationFrame(loop); }
+  fwAnim=requestAnimationFrame(loop);
+  setTimeout(()=>{ fwActive=false; if(fwAnim) cancelAnimationFrame(fwAnim); const c2=document.getElementById('fireworks-canvas'); c2.getContext('2d').clearRect(0,0,c2.width,c2.height); },9000);
+}
+
+function launchConfetti(){
+  const colors=['#d4607a','#f0a0b5','#c9a96e','#e8d5a3','#fdf0f5'];
+  for(let i=0;i<70;i++) setTimeout(()=>{ const p=document.createElement('div'); p.style.cssText=`position:fixed;pointer-events:none;z-index:200;left:${Math.random()*100}vw;width:${4+Math.random()*7}px;height:${4+Math.random()*7}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'0'};animation:confettiFall ${2+Math.random()*3}s linear forwards`; document.body.appendChild(p); setTimeout(()=>p.remove(),5000); },i*45);
+}
+
+// Add confetti keyframe dynamically
+const s=document.createElement('style');
+s.textContent='@keyframes confettiFall{0%{transform:translateY(-100px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}';
+document.head.appendChild(s);
+</script>
+</body>
+</html>
